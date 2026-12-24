@@ -60,7 +60,7 @@ The processor posts a `status` message every 12 render blocks (about every 32 ms
 
 ### Main-thread boot
 
-`ensureAudio()` is the single entry point. It creates the `AudioContext`, awaits `audioWorklet.addModule('bass-worklet.js')`, wires the analysers, then calls `syncAudio()`. Note the relative module URL: `index.html` and the worklet must stay in the same directory.
+`ensureAudio()` is the single entry point. It creates the `AudioContext`, awaits `audioWorklet.addModule('bass-worklet.js')`, wires the analysers, then calls `syncAudio()`. Presses that arrive while it is loading share that one startup. Note the relative module URL: `index.html` and the worklet must stay in the same directory.
 
 `syncAudio()` serialises the patch to JSON, compares it with the last sent string, and posts it only when it changed. **Sample PCM is not part of that payload** — `configure()` only receives the sample's metadata (`id`, `root`, `rate`), and the decoded `Float32Array` is posted separately as a `sample` message. This keeps the frequently-sent patch small.
 
@@ -155,6 +155,7 @@ The suite is intentionally dependency-free and runs the shipped code, not a copy
 
 - `check-bass.cjs` requires `dist/bass-core.js` and renders short buffers through the real engine, asserting bounded output, silence when idle, pitched sub content via zero-crossing counting, timbre differences, layer isolation, release to silence, sequencer advancement and transport release, matrix-to-filter modulation, all distortion models at 1×/2×/4×, reverse/stretched sample playback, and deterministic attacks.
 - `check-patches.cjs` runs `app.js` + `patch-ui.js` inside `vm` with a stubbed DOM and `localStorage`, then exercises modified tracking, mode changes, factory resets, a named save/load round trip including captured audio, and tempo tracking.
+- `check-audio.cjs` runs the UI scripts, including `bass-ui.js`, with a stubbed DOM and `AudioContext`, then exercises rapid presses while the worklet loads, keys released before it is ready, and a failed start followed by a retry.
 - `check.cjs` runs `app.js` alone with a stub DOM, ticks the preview engine 100,000 times checking for non-finite output, loads a preset and switches views.
 
 Because `bass-core.js` has no browser dependencies, it is the natural place to add DSP regression tests.

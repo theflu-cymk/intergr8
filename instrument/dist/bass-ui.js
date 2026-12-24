@@ -70,9 +70,8 @@ const bassBaseLoad=loadPreset;loadPreset=function(i){state.bass=bankSettings((i+
 function syncAudio(){if(syncScheduled)return;syncScheduled=true;requestAnimationFrame(()=>{syncScheduled=false;if(!bassNode)return;const bass={...state.bass,sample:state.bass.sample?{id:state.bass.sample.id,root:state.bass.sample.root,rate:state.bass.sample.rate}:null},patch={bass,bpm:state.bpm,sync:state.sync,volume:state.volume,softclip:state.softclip,macros:state.macros,gens:state.gens,routes:state.routes};const serialized=JSON.stringify(patch);if(serialized!==lastConfig){bassNode.port.postMessage({type:'patch',patch});lastConfig=serialized;}if(state.bass.sample?.id!==sentSampleId){sentSampleId=state.bass.sample?.id;if(state.bass.sample){sampleCache=decodeSample(state.bass.sample);bassNode.port.postMessage({type:'sample',samples:sampleCache,rate:state.bass.sample.rate});drawSample()}else{sampleCache=null;bassNode.port.postMessage({type:'sample',samples:null,rate:22050})}}})}
 document.addEventListener('input',syncAudio);document.addEventListener('change',syncAudio);document.addEventListener('click',syncAudio);
 async function ensureAudio(){
-  if(bassContext){await bassContext.resume();return;}
-  if(bootPromise)return bootPromise;
-  bootPromise=(async()=>{
+  // Every press waits for the same startup, and resumes the context in case startup began without a user gesture (MIDI).
+  bootPromise??=(async()=>{
     bassContext=new AudioContext({latencyHint:'interactive'});await bassContext.audioWorklet.addModule('bass-worklet.js');
     bassNode=new AudioWorkletNode(bassContext,'motherbox-bass',{numberOfInputs:0,numberOfOutputs:3,outputChannelCount:[2,1,2]});
     analyser=bassContext.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.7;bassNode.connect(analyser,0);analyser.connect(bassContext.destination);
@@ -81,13 +80,14 @@ async function ensureAudio(){
     frequencyData=new Float32Array(analyser.frequencyBinCount);timeData=new Float32Array(analyser.fftSize);subData=new Float32Array(1024);leftData=new Float32Array(1024);rightData=new Float32Array(1024);
     bassNode.port.onmessage=({data:d})=>{if(d.type==='status'){latestStatus=d;d.outputs.forEach((v,i)=>outputs[i]=v);$$('[data-step-cell]').forEach(c=>c.classList.toggle('playing',transportOn&&+c.dataset.stepCell===d.step));}if(d.type==='capture'){storeCaptured(d.samples,d.rate,d.root);if(autoCaptureTransport){setTransport(false);autoCaptureTransport=false;}}};
     $('#engineStatus').textContent='AUDIOWORKLET · '+Math.round(bassContext.sampleRate/1000)+' kHz';await bassContext.resume();lastConfig='';syncAudio();
-  })().catch(e=>{bassContext?.close();bassContext=null;bootPromise=null;$('#engineStatus').textContent='AUDIO UNAVAILABLE';throw e});return bootPromise;
+  })().catch(e=>{bassContext?.close();bassContext=null;bootPromise=null;$('#engineStatus').textContent='AUDIO UNAVAILABLE';throw e});
+  await Promise.all([bootPromise,bassContext?.resume()]);
 }
 async function setTransport(on){try{await ensureAudio();transportOn=on;running=on||heldKeys.size>0;bassNode.port.postMessage({type:'transport',on});$('#play').textContent=on?'Ⅱ':'▶';$('#play').setAttribute('aria-label',on?'Stop audio':'Start audio');$('#audioStatus').textContent=on?'LIVE':'READY';}catch(e){toast('Audio could not start: '+e.message)}}
 $('#play').onclick=()=>setTransport(!transportOn);
 // The previous preview synth is replaced, including its master-volume handler.
 updateVolume=function(){$('#db').textContent=Math.round(20*Math.log10(Math.max(.001,+$('#volume').value/100*.75)))+' dB';syncAudio()};$('#volume').oninput=updateVolume;updateVolume();
-async function playNote(note,velocity,id){try{await ensureAudio();heldKeys.add(id);running=true;bassNode.port.postMessage({type:'noteOn',note,velocity,id});$('#liveNote').textContent=noteName(note);$('#audioStatus').textContent='LIVE';}catch(e){toast('Audio could not start: '+e.message)}}
+async function playNote(note,velocity,id){heldKeys.add(id);try{await ensureAudio();if(!heldKeys.has(id))return;running=true;bassNode.port.postMessage({type:'noteOn',note,velocity,id});$('#liveNote').textContent=noteName(note);$('#audioStatus').textContent='LIVE';}catch(e){heldKeys.delete(id);toast('Audio could not start: '+e.message)}}
 function releaseNote(id){heldKeys.delete(id);bassNode?.port.postMessage({type:'noteOff',id});running=transportOn||heldKeys.size>0;}
 $('#panic').onclick=()=>{heldKeys.clear();$$('.piano button').forEach(b=>b.classList.remove('held'));bassNode?.port.postMessage({type:'panic'});transportOn=running=false;$('#play').textContent='▶';$('#play').setAttribute('aria-label','Start audio');$('#audioStatus').textContent='READY';$('#liveNote').textContent='NO NOTE'};
 const keyMap={a:0,w:1,s:2,e:3,d:4,f:5,t:6,g:7,y:8,h:9,u:10,j:11,k:12};
