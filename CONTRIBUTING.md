@@ -43,7 +43,7 @@ Manual checks that the harnesses cannot cover: click through all five bass modul
 1. Add the default to `defaults()` in `dist/bass-core.js`.
 2. Use it in `modulation()` (control rate, for coefficients) or `sample()` (per sample, for audible results).
 3. Add a range spec entry to `rangeSpec` in `dist/bass-ui.js` — `[label, min, max, step, unit]` — and place the field in the right module (`voice`, `tone`, `fx`, `phrase`, `sample`).
-4. Make sure the value survives `syncAudio()`'s patch serialisation; it serialises the whole `state.bass`, so new keys are included automatically.
+4. Make sure the value survives `syncAudio()`'s patch serialisation; it serialises the whole `state.bass`, so new keys are included automatically. Backup files are validated in `dist/patch-file.js`: a key with a `rangeSpec` entry needs nothing more, but a new select or other unranged number must be added to `patchChoices` or `patchLimits` there.
 5. Add an assertion to `check-bass.cjs` if the parameter changes measurable output.
 
 ## Adding a generator type
