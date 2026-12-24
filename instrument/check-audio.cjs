@@ -1,6 +1,6 @@
 // Audio startup: drives the real bass-ui.js with a stub DOM and an AudioContext whose worklet loads on demand.
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
-const read=name=>fs.readFileSync(__dirname+'/dist/'+name,'utf8'),source=['app.js','patch-ui.js','bass-core.js','bass-ui.js'].map(read).join('\n');
+const read=name=>fs.readFileSync(__dirname+'/dist/'+name,'utf8'),source=['controls.js','app.js','patch-ui.js','bass-core.js','bass-ui.js'].map(read).join('\n');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 function page(){
   const elements=new Map(),contexts=[],messages=[],noop=()=>{};

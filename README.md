@@ -1,6 +1,6 @@
 # intergr8
 
-A standalone browser bass instrument with a worn, cassette-futurist hardware interface. No build step, no package manager, no dependencies — open it on a local web server and play.
+A standalone browser bass instrument with a minimal, icon-led interface: point at any control and the strip at the bottom explains it. No build step, no package manager, no dependencies — open it on a local web server and play.
 
 ![intergr8 interface](instrument/docs/intergr8-interface.png)
 
@@ -26,9 +26,9 @@ Then open the printed address, click **▶** (or press `Space`), and play `A W S
 | --- | --- |
 | Play notes | `A W S E D F T G Y H U J K` or the on-screen keyboard |
 | Change octave | `Z` / `X` |
-| Start / stop transport | `Space`, or the ▶ button in the waveform panel |
-| Panic (all notes off) | **Panic** in the global rack |
-| Hardware keyboard | **Connect MIDI** (Web MIDI, Chrome/Edge) |
+| Start / stop transport | `Space`, or the yellow play button |
+| Panic (all notes off) | The crossed octagon at the top right |
+| Hardware keyboard | The MIDI socket at the top right (Web MIDI, Chrome/Edge) |
 
 ## Features
 
@@ -38,7 +38,7 @@ Then open the printed address, click **▶** (or press `Space`), and play `A W S
 - Wavetable carrier/modulator pair (six tables, 48 partials), audio-rate FM with feedback, phase warp and hollow morph, plus transient and pitch-attack layers.
 - Low/high/band/notch filter, vowel formants, comb resonator, all-pass dispersion, three-band distortion, multiband dynamics, stereo width, and a filtered dub delay.
 - Reorderable processing chain and selectable 1× / 2× / 4× nonlinear oversampling.
-- Four factory banks — **Deep UK**, **Wobble**, **Brostep**, **Tearout**.
+- Four factory patches: **Sub pressure**, **Half-time wobble**, **Vowel growl**, and **Metal barrage**.
 
 **Sequencing and modulation**
 
@@ -58,7 +58,7 @@ Then open the printed address, click **▶** (or press `Space`), and play `A W S
 
 ## Architecture in one paragraph
 
-`instrument/dist/index.html` loads [app.js](instrument/dist/app.js) (state, generator math, presets, visualization), [patch-ui.js](instrument/dist/patch-ui.js) (patch identity, save/load/delete, library), [patch-file.js](instrument/dist/patch-file.js) (backup file validation), and [bass-core.js](instrument/dist/bass-core.js) (all DSP, shared by the AudioWorklet and the Node tests). [bass-worklet.js](instrument/dist/bass-worklet.js) wraps the engine in an `AudioWorkletProcessor`; [bass-ui.js](instrument/dist/bass-ui.js) owns audio boot, MIDI, keyboard input and the analysis panels. The remaining small scripts are progressive UI layers that re-arrange and re-skin the DOM (rotary controls, seven-segment readouts, the CRT panel, printed signal traces). Full detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+`instrument/dist/index.html` loads [app.js](instrument/dist/app.js) (state, generator math, presets, visualization), [patch-ui.js](instrument/dist/patch-ui.js) (patch identity, save/load/delete, library), [patch-file.js](instrument/dist/patch-file.js) (backup file validation), and [bass-core.js](instrument/dist/bass-core.js) (all DSP, shared by the AudioWorklet and the Node tests). [bass-worklet.js](instrument/dist/bass-worklet.js) wraps the engine in an `AudioWorkletProcessor`; [bass-ui.js](instrument/dist/bass-ui.js) owns audio boot, MIDI, keyboard input and the analysis panels. [controls.js](instrument/dist/controls.js) holds the name, explanation, and icon of every control, [drawings.js](instrument/dist/drawings.js) turns settings into pictures, and [interface.js](instrument/dist/interface.js) runs the dials and the explainer strip. Full detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Tests
 
@@ -100,16 +100,20 @@ docs/
   CONTROLS.md           every control, panel and shortcut
 instrument/
   dist/                 the app — this directory is what you serve
-    index.html          markup and stylesheet/script order
+    index.html          markup and script order
     app.js              generator state, matrix UI, scope, presets
     patch-ui.js         patch identity, save/load, library
     bass-core.js        DSP engine (also required by the Node tests)
     bass-worklet.js     AudioWorkletProcessor wrapper
     bass-ui.js          audio boot, MIDI, keyboard, analysis
     patch-file.js       backup file validation
-    *.css, *.js         progressive UI layers (see docs/ARCHITECTURE.md)
+    controls.js         name, explanation, and icon of every control
+    drawings.js         settings turned into pictures
+    interface.js        explainer strip, dials, drawings refresh
+    intergr8.css        the stylesheet
+    fonts/              Barlow Semi Condensed (SIL Open Font License)
   check*.cjs            Node test harnesses
-  *.cjs                 one-off generation scripts that built the UI layers
+  *.cjs                 historical one-off scripts from the earlier interface
   docs/                 screenshot used in this README
 black-box-prototype.zip the original interface prototype
 motherbox.zip           snapshot export of dist/
