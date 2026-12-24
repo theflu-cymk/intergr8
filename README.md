@@ -6,7 +6,7 @@ A standalone browser bass instrument with a worn, cassette-futurist hardware int
 
 intergr8 is a monophonic bass synth running entirely in the browser. It pairs a small modulation matrix of five generator families with a dedicated bass voice: an FM wavetable carrier, an independent mono sub, a three-band distortion stage with reorderable processing, a 16-step phrase sequencer, and a granular resampler that can capture its own output.
 
-It began as **Black Box**, a modulation-instrument prototype kept as `black-box-prototype.zip`; the current code lives in [instrument/](instrument/), and `motherbox.zip` is a snapshot export of its `dist/` build.
+It began as **Black Box**, a modulation-instrument prototype kept as `black-box-prototype.zip`; the current code lives in [instrument/](instrument/), and `intergr8.zip` is a snapshot export of its `dist/` build.
 
 ---
 
@@ -110,7 +110,7 @@ instrument/
   *.cjs                 one-off generation scripts that built the UI layers
   docs/                 screenshot used in this README
 black-box-prototype.zip the original interface prototype
-motherbox.zip           snapshot export of dist/
+intergr8.zip            snapshot export of dist/
 ```
 
 ## Documentation
