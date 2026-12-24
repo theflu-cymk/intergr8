@@ -58,7 +58,7 @@ Then open the printed address, click **▶** (or press `Space`), and play `A W S
 
 ## Architecture in one paragraph
 
-`instrument/dist/index.html` loads [app.js](instrument/dist/app.js) (state, generator math, presets, visualization), [patch-ui.js](instrument/dist/patch-ui.js) (patch identity, save/load, library), and [bass-core.js](instrument/dist/bass-core.js) (all DSP, shared by the AudioWorklet and the Node tests). [bass-worklet.js](instrument/dist/bass-worklet.js) wraps the engine in an `AudioWorkletProcessor`; [bass-ui.js](instrument/dist/bass-ui.js) owns audio boot, MIDI, keyboard input and the analysis panels. The remaining small scripts are progressive UI layers that re-arrange and re-skin the DOM (rotary controls, seven-segment readouts, the CRT panel, printed signal traces). Full detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+`instrument/dist/index.html` loads [app.js](instrument/dist/app.js) (state, generator math, presets, visualization), [patch-ui.js](instrument/dist/patch-ui.js) (patch identity, save/load/delete, library), [patch-file.js](instrument/dist/patch-file.js) (backup file validation), and [bass-core.js](instrument/dist/bass-core.js) (all DSP, shared by the AudioWorklet and the Node tests). [bass-worklet.js](instrument/dist/bass-worklet.js) wraps the engine in an `AudioWorkletProcessor`; [bass-ui.js](instrument/dist/bass-ui.js) owns audio boot, MIDI, keyboard input and the analysis panels. The remaining small scripts are progressive UI layers that re-arrange and re-skin the DOM (rotary controls, seven-segment readouts, the CRT panel, printed signal traces). Full detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Tests
 
@@ -106,6 +106,7 @@ instrument/
     bass-core.js        DSP engine (also required by the Node tests)
     bass-worklet.js     AudioWorkletProcessor wrapper
     bass-ui.js          audio boot, MIDI, keyboard, analysis
+    patch-file.js       backup file validation
     *.css, *.js         progressive UI layers (see docs/ARCHITECTURE.md)
   check*.cjs            Node test harnesses
   *.cjs                 one-off generation scripts that built the UI layers
