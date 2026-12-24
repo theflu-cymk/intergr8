@@ -14,6 +14,7 @@ Tests (Node, no dependencies):
 ```bash
 node check-bass.cjs
 node check-patches.cjs
+node check-audio.cjs
 node check.cjs
 ```
 
@@ -24,4 +25,4 @@ Full documentation lives in the repository root:
 - [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) — module map, audio graph, DSP, testing
 - [CONTRIBUTING.md](../CONTRIBUTING.md) — development workflow and house style
 
-The `*.cjs` files other than the three `check-*` harnesses are historical one-off generation scripts; they are not part of the build and should not be re-run.
+The `*.cjs` files other than the four `check*` harnesses are historical one-off generation scripts; they are not part of the build and should not be re-run.

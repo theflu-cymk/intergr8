@@ -68,10 +68,11 @@ No test framework, just Node assertions against the real DSP and patch code:
 cd instrument
 node check-bass.cjs      # DSP: silence, pitch, timbre, envelopes, sequencer, modulation matrix, distortion models, sample playback
 node check-patches.cjs   # patch state: modified tracking, save/load round trip, tempo, captured audio
+node check-audio.cjs     # audio startup: rapid presses while loading, early key release, failed start and retry
 node check.cjs           # 100,000 engine samples, preset loading, view switching
 ```
 
-All three pass, last verified on Node 26. They run offline — `bass-core.js` has no DOM or audio-callback dependencies, which is why it is loadable from both the worklet and Node.
+All four pass, last verified on Node 22. They run offline — `bass-core.js` has no DOM or audio-callback dependencies, which is why it is loadable from both the worklet and Node.
 
 ## Browser support
 

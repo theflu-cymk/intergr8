@@ -19,10 +19,11 @@ Recommended browsers for development are Chrome or Edge: they have Web MIDI and 
 cd instrument
 node check-bass.cjs
 node check-patches.cjs
+node check-audio.cjs
 node check.cjs
 ```
 
-All three must print `PASS` and exit 0. They use only Node built-ins (`node:assert/strict`, `vm`, `fs`) and were last run on Node 26; no packages are involved.
+All four must print `PASS` and exit 0. They use only Node built-ins (`node:assert/strict`, `vm`, `fs`) and were last run on Node 22; no packages are involved.
 
 If you change DSP in `bass-core.js`, extend `check-bass.cjs` rather than testing by ear only: assert on bounds, silence, pitch or a measurable difference between two renders. If you change patch state, saving or loading, extend `check-patches.cjs`, which drives the real `app.js` and `patch-ui.js` in a `vm` sandbox with a stub DOM.
 
