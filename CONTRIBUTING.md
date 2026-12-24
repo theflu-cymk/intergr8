@@ -35,7 +35,7 @@ Manual checks that the harnesses cannot cover: click through all ten sound modul
 - **Keep `bass-core.js` browser-free.** No `document`, `window`, `AudioContext` or callbacks. That constraint is what lets Node load the same code the worklet runs.
 - **Icons first, words in the strip.** Controls carry an icon and no visible label. Each one needs an entry in the `guide` table in `dist/controls.js`: a name, one plain sentence, a colour group, and a 24 by 24 icon path. The strip at the bottom shows it.
 - **Colour carries meaning.** Coral is the low end, yellow the upper voice, mint anything that moves another control, and white everything else. Do not use them for decoration.
-- **Draw what a setting does.** If a module changes a shape, show that shape in `dist/drawings.js`.
+- **Draw what a setting does.** If a module changes a shape, show that shape in `dist/drawings.js` or `dist/scenes.js`, and let `dist/light.js` do the glow.
 - **Preserve accessibility.** Build controls with `dial`, `chooser`, `toggle`, and `action` from `dist/controls.js`. They keep a real input, an `aria-label`, and the right role under the drawn face.
 - **Never let a non-finite value reach the output.** Recursive filters, feedback and grain readers all guard with `Number.isFinite` and clamp; keep that pattern.
 - **Do not re-run the legacy `*.cjs` migration scripts.** They performed one-off string replacements on `dist/index.html` and `dist/app.js` and some are not idempotent. Edit `dist/` directly. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for what each one did.

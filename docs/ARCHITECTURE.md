@@ -15,6 +15,8 @@ intergr8 is plain HTML, CSS and ES2020 JavaScript with no build step, no bundler
 | `dist/patch-file.js` | `readPatchFile()`: validates a backup file and rebuilds it from known fields only | `app.js` and `bass-ui.js` globals |
 | `dist/controls.js` | Every control's name, explanation, colour group, and icon, plus the markup shared by all controls (`dial`, `chooser`, `toggle`, `action`) | nothing |
 | `dist/drawings.js` | Pure functions that turn bass settings into SVG paths | nothing |
+| `dist/scenes.js` | Pure functions that turn state, audio data, or those paths into a scene: a list of glowing lines and dots | `controls.js` palette |
+| `dist/light.js` | Draws a scene on a canvas with WebGL 2 and post-processing, or as plain lines without it | `controls.js` palette |
 | `dist/interface.js` | Explainer strip, dial dragging and typing, tab keys, the Patches panel, and refreshing dials, icons, and drawings | everything above |
 | `dist/intergr8.css` | The only stylesheet | `dist/fonts/` |
 
@@ -23,7 +25,7 @@ intergr8 is plain HTML, CSS and ES2020 JavaScript with no build step, no bundler
 Scripts load in this order and the later ones extend the earlier ones at runtime:
 
 ```
-controls.js → app.js → patch-ui.js → bass-core.js → bass-ui.js → patch-file.js → drawings.js → interface.js
+controls.js → scenes.js → light.js → app.js → patch-ui.js → bass-core.js → bass-ui.js → patch-file.js → drawings.js → interface.js
 ```
 
 `patch-ui.js` and `bass-ui.js` deliberately **reassign** functions defined in `app.js` (`render`, `loadPreset`, `renderRoutes`, `updateVolume`) and keep the original in a `const` first. This is how the bass engine adds itself without editing `app.js`. If you add a module that needs to wrap `render` again, follow the same pattern and keep the wrapper idempotent — `render()` is called very often, including from within event handlers.
@@ -37,7 +39,20 @@ Controls are real `<input>`, `<select>`, and `<button>` elements under a drawn f
 - `data-tip`, the key into the `guide` table. The strip at the bottom shows that entry when the control is pointed at, touched, or focused. A control without a `guide` entry has no explanation, so add one with every new control.
 - A colour class: `sub` for the low end, `char` for the upper voice, `mod` for anything that moves another control, and `ink` for the rest. The same values are in `palette` for the canvases and in `:root` for CSS, so change both together.
 
-Dials keep the value in the range input. `--p` (0 to 100) turns the ring and hand, and `interface.js` sets it on each refresh. Choice icons come from `choiceIcons`, keyed by control and value. `drawings.js` returns paths in an 800 by 240 box, which CSS stretches to the screen.
+Dials keep the value in the range input. `--p` (0 to 100) turns the ring and hand, and `interface.js` sets it on each refresh. Choice icons come from `choiceIcons`, keyed by control and value. `drawings.js` returns paths in an 800 by 240 box, which `scenes.js` stretches to the screen. Patch tiles use the same paths as SVG.
+
+### Pictures
+
+`light(canvas)` returns a screen with one method, `show(build)`. It calls `build(box)` for a scene and draws it. There are two: the generator screen, fed by `app.js` and `bass-ui.js`, and the module screen, one canvas that `interface.js` moves into the open tab. A module redraws after a change and while a sound plays, and rests otherwise.
+
+Each frame goes through these passes in half-float textures:
+
+1. **Beams.** One quad per segment, shaded as a Gaussian spot integrated along the segment, so joints stay even at any angle. Each point can set its own brightness, width, and colour, which gives the attractor its depth of field.
+2. **Trails.** The brighter of this frame and the fading previous one. Off when the system asks for reduced motion.
+3. **Bloom.** Five halving blurs, added back up.
+4. **Finish.** A slight colour split towards the corners, tone mapping that keeps the hue, a vignette, and dithering against banding.
+
+Resolution follows the display up to 2x, and drops in steps if frames stay slow. Without WebGL 2 or half-float targets, the same scenes are drawn as plain canvas lines.
 
 ## Audio graph
 
@@ -159,7 +174,7 @@ The suite is intentionally dependency-free and runs the shipped code, not a copy
 - `check-bass.cjs` requires `dist/bass-core.js` and renders short buffers through the real engine, asserting bounded output, silence when idle, pitched sub content via zero-crossing counting, timbre differences, layer isolation, release to silence, sequencer advancement and transport release, matrix-to-filter modulation, all distortion models at 1×/2×/4×, reverse/stretched sample playback, and deterministic attacks.
 - `check-patches.cjs` runs `controls.js` + `app.js` + `patch-ui.js` inside `vm` with a stubbed DOM and `localStorage`, then exercises modified tracking, mode changes, factory resets, a named save/load round trip including captured audio, and tempo tracking. It then adds `bass-core.js`, `bass-ui.js` and `patch-file.js` to test deleting, restoring a backup, bad files and full storage.
 - `check-audio.cjs` runs the UI scripts, including `bass-ui.js`, with a stubbed DOM and `AudioContext`, then exercises rapid presses while the worklet loads, keys released before it is ready, and a failed start followed by a retry.
-- `check.cjs` runs `controls.js` and `app.js` with a stub DOM, ticks the preview engine 100,000 times checking for non-finite output, loads a preset and switches views.
+- `check.cjs` checks that every scene has finite points and levels, and runs `controls.js` and `app.js` with a stub DOM, ticks the preview engine 100,000 times checking for non-finite output, loads a preset and switches views.
 
 Because `bass-core.js` has no browser dependencies, it is the natural place to add DSP regression tests.
 

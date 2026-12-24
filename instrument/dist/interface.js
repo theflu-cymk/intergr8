@@ -36,12 +36,21 @@
   document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.dial input')){e.preventDefault();edit(e.target)}});
   entry.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(e.key==='Enter')?.focus()}});entry.addEventListener('blur',()=>finish(true));entry.addEventListener('input',e=>e.stopPropagation());
 
-  // Drawings follow the patch.
-  function draw(svg,art){for(const name of ['fill','guide','line','second']){let path=svg.querySelector('.'+name);if(!path&&art[name]){path=document.createElementNS('http://www.w3.org/2000/svg','path');path.classList.add(name);svg.append(path)}if(path)sets(path,'d',art[name]||'')}}
+  // The open module's picture follows the patch, and keeps moving while a sound plays.
+  const picture=document.createElement('canvas');picture.className='light';let module,settle=0;
+  function drawModule(){
+    const plot=$(`[data-page="${selectedBassTab}"] .plot`);if(!plot)return;if(picture.parentNode!==plot){plot.append(module?.canvas||picture);module?.measure()}module=module||light(picture);
+    const name=selectedBassTab,sounding=(transportOn||heldKeys.size>0)&&!frozen;
+    if(name==='sample')return module.show(box=>scenes.recording(box,state.bass.sample?sampleCache:null,state.bass.sampleStart,state.bass.sampleEnd));
+    const art=name==='routes'?drawings.routes(state.routes,state.gens.length):drawings[name](state.bass),beat=60/state.bpm;
+    module.show(box=>scenes.module(box,name,art,sounding?performance.now()/1000/(beat*4)%1:null));
+  }
+  function animate(){requestAnimationFrame(animate);if((transportOn||heldKeys.size>0)&&!frozen)settle=40;if(settle>0&&selectedBassTab!=='phrase'&&state.mode!=='Automated'){settle--;drawModule()}}
+  requestAnimationFrame(animate);
   function refresh(){
     queued=false;$$('.dial input').forEach(input=>input.closest('.dial').style.setProperty('--p',dialPosition(input.value,input.min,input.max)));
     $$('.chooser select').forEach(select=>{const key=select.closest('.chooser').dataset.tip,path=choiceIcons[key]?.[select.value];if(path)sets(select.closest('.chooser').querySelector('.icon path'),'d',path)});
-    const svg=$(`[data-page="${selectedBassTab}"] .drawing`);if(svg)draw(svg,selectedBassTab==='routes'?drawings.routes(state.routes,state.gens.length):drawings[selectedBassTab](state.bass));
+    if(selectedBassTab==='sample')drawSample();settle=40;drawModule();
     showValue();
   }
   function schedule(){if(!queued){queued=true;requestAnimationFrame(refresh)}}
@@ -50,7 +59,7 @@
   const thumbnail=(holder,bass)=>sets(holder,'d',drawings.osc(bass).line);
   const factory=()=>$$('[data-preset] .patch-art path').forEach((path,i)=>thumbnail(path,bankSettings(i)));
   const userPatches=renderUserPatches;renderUserPatches=function(){userPatches();factory();$$('#userPresets .patch-tile').forEach((tile,i)=>{const name=document.createElement('span');name.textContent=tile.textContent;tile.innerHTML='<svg class="patch-art" viewBox="0 0 800 240" preserveAspectRatio="none" aria-hidden="true"><path/></svg>';tile.append(name);const patch=savedPatches[i].patch;thumbnail(tile.querySelector('path'),{...bankSettings(patch.preset||0),...patch.bass})})};
-  addEventListener('resize',()=>{if(selectedBassTab==='sample')drawSample()});
+  const loadSample=drawSample;drawSample=function(){loadSample();schedule()};
 
   // Module tabs move with the arrow keys.
   $('.bass-tabs').addEventListener('keydown',e=>{const move={ArrowRight:1,ArrowLeft:-1,Home:-99,End:99}[e.key];if(!move)return;e.preventDefault();const tabs=$$('[data-bass-tab]').filter(b=>b.offsetParent),i=tabs.indexOf(document.activeElement),next=tabs[Math.abs(move)>1?(move<0?0:tabs.length-1):(i+move+tabs.length)%tabs.length];next.click();next.focus()});

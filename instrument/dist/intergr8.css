@@ -52,18 +52,10 @@ body[data-mode=Automated] :is(.bass-editor,.generator-row,#parameters),body:not(
 /* Screens */
 .screen{position:relative;flex:1;min-height:264px;padding:24px;border-radius:20px;background:var(--screen);display:flex}
 #scopeScreen{padding:56px 16px 16px;min-height:300px}
-.screen>canvas{position:absolute;inset:56px 16px 16px;width:calc(100% - 32px);height:calc(100% - 72px)}
-#scopeScreen[data-view=Output] #scope,#scopeScreen[data-view=Spectrum] #scope,#scopeScreen:not([data-view=Output]) #outputWave,#scopeScreen:not([data-view=Spectrum]) #outputSpectrum{display:none}
+.plot,.light{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
 .views{position:absolute;top:8px;right:8px}
-.screen>#sampleWave{inset:24px;width:calc(100% - 48px);height:calc(100% - 48px)}
 .capture-state{position:absolute;top:14px;right:22px;font-weight:600}
-.drawing{display:block;position:absolute;inset:24px;width:calc(100% - 48px);height:calc(100% - 48px);fill:none;overflow:hidden}
-.drawing path,.patch-art path{vector-effect:non-scaling-stroke;stroke-linejoin:round}
-.drawing .line{stroke:var(--char);stroke-width:3}
-.drawing .guide{stroke:var(--faint);stroke-width:2}
-.drawing .fill{fill:var(--char);opacity:.16}
-.drawing .second{stroke:var(--char);stroke-width:2}
-[data-drawing=sub] .line{stroke:var(--sub)}[data-drawing=space] .second{stroke:var(--ink);stroke-width:3}[data-drawing=routes] .line{stroke:var(--mod)}
+.patch-art path{vector-effect:non-scaling-stroke;stroke-linejoin:round}
 
 /* Bass engine: drawing, then module tabs, then the controls of the open module */
 .bass-editor{display:flex;flex-direction:column;gap:14px;min-width:0}
@@ -145,7 +137,6 @@ dialog::backdrop{background:#0c2233b8}
   .generator-row,.generator-row .group{gap:2px;flex-wrap:nowrap}#generators{flex:0 1 auto}.generator-row .action,.generator-row :is(.toggle,.chooser){width:38px;height:38px}
   .bass-tabs{gap:2px 6px}.bass-page .controls{min-height:54px}
   .screen{min-height:150px;padding:16px}#scopeScreen{min-height:170px}.phrase-step{min-height:118px}.step-switch{height:24px}#routes{max-height:112px}
-  .drawing,.screen>#sampleWave{inset:16px;width:calc(100% - 32px);height:calc(100% - 32px)}
   .rack{gap:6px 12px}.transport,.mix{gap:8px}.rack .controls{gap:4px 6px}#play{width:56px;height:56px}#bpm{width:64px;height:42px;font-size:22px}.meters{width:72px}
   #piano{height:54px}#strip{min-height:46px;padding:4px 24px}#toast{padding:4px 24px}
 }
@@ -153,7 +144,7 @@ dialog::backdrop{background:#0c2233b8}
 @media(max-width:900px){.workspace{grid-template-columns:minmax(0,1fr)}.bass-editor{order:-1}}
 @media(max-width:700px){
   main{padding:10px 14px 16px;gap:16px}header .group{flex-wrap:nowrap}header{grid-template-columns:1fr auto;gap:4px}.brand{font-size:24px}.patch{grid-row:auto;justify-content:space-between}.patch h1{min-width:0;font-size:26px}.file,.system{justify-self:start;gap:0;flex-wrap:nowrap}.system{justify-self:end}
-  .screen{min-height:190px;padding:16px}#scopeScreen{min-height:280px}.drawing,.screen>#sampleWave{inset:16px;width:calc(100% - 32px);height:calc(100% - 32px)}
+  .screen{min-height:190px;padding:16px}#scopeScreen{min-height:280px}
   .bass-tabs{display:grid;grid-template-columns:repeat(5,44px);justify-content:space-between}
   .controls{display:grid;grid-template-columns:repeat(4,72px);justify-content:space-between;gap:8px 0}.controls:has(#routes){display:block}
   .phrase-grid{grid-template-columns:repeat(8,minmax(0,1fr))}.phrase-step{min-height:130px}

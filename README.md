@@ -48,6 +48,7 @@ Then open the printed address, click **▶** (or press `Space`), and play `A W S
 
 **Performance and analysis**
 
+- High-definition screens drawn on the GPU with bloom, light trails, depth of field, and tone mapping.
 - Real output waveform, log spectrum, peak, sub RMS and stereo correlation readouts.
 - Gain-matched FX bypass, constrained mutation that can lock the sub and rhythm.
 - Named local patch library with modified-preset indication, JSON backup download, and browser persistence. Captures are stored inside the patch.
@@ -88,7 +89,7 @@ All four pass, last verified on Node 22. They run offline — `bass-core.js` has
 - Hardware MIDI devices and subjective studio monitoring remain unverified.
 - 48-partial wavetables and optional oversampling reduce aliasing; they do not eliminate it.
 - Browser storage quotas apply to saved patches that contain captured audio. If storage is full, saving still downloads the JSON backup and says that the patch was not saved in the browser.
-- The Orbit/Lorenz portrait is illustrative; only the output analysis panels measure real audio.
+- Generator and module pictures are illustrative; only the output analysis panels measure real audio.
 
 ## Repository layout
 
@@ -109,6 +110,8 @@ instrument/
     patch-file.js       backup file validation
     controls.js         name, explanation, and icon of every control
     drawings.js         settings turned into pictures
+    scenes.js           what the screens show
+    light.js            GPU drawing and post-processing
     interface.js        explainer strip, dials, drawings refresh
     intergr8.css        the stylesheet
     fonts/              Barlow Semi Condensed (SIL Open Font License)

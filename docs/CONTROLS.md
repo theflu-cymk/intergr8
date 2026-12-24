@@ -71,6 +71,8 @@ The icons on the screen change what it draws:
 | Output spectrum | Shows how loud each part of the range is, from 20 Hz to 20 kHz. |
 | Freeze | Holds the picture still. The sound keeps playing. |
 
+Output wave shows the full sound in white and the sub in coral. Output spectrum is coral below the Character low cut and yellow above it, and its thin line holds recent peaks. While a sound plays, a pulse of light also runs along the open module's picture once per bar.
+
 If your system asks for reduced motion, the picture starts frozen.
 
 ## Sound modules
