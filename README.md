@@ -86,7 +86,7 @@ All three pass, last verified on Node 26. They run offline — `bass-core.js` ha
 - Monophonic browser instrument, not a DAW plugin or a multi-voice sampler.
 - Hardware MIDI devices and subjective studio monitoring remain unverified.
 - 48-partial wavetables and optional oversampling reduce aliasing; they do not eliminate it.
-- Browser storage quotas apply to saved patches that contain captured audio.
+- Browser storage quotas apply to saved patches that contain captured audio. If storage is full, saving still downloads the JSON backup and says that the patch was not saved in the browser.
 - The Orbit/Lorenz portrait is illustrative; only the output analysis panels measure real audio.
 
 ## Repository layout
