@@ -6,35 +6,53 @@ intergr8 is plain HTML, CSS and ES2020 JavaScript with no build step, no bundler
 
 | File | Role | Depends on |
 | --- | --- | --- |
-| `dist/index.html` | Markup plus the ordered list of stylesheets and scripts | — |
+| `dist/index.html` | Markup plus the ordered list of scripts | — |
 | `dist/app.js` | Global `state`, generator types and math, routing matrix, macros, presets, canvas scope, the legacy preview synth | DOM, `localStorage` |
-| `dist/patch-ui.js` | Patch identity (modified tracking), named library, save/load, JSON download | `app.js` globals |
+| `dist/patch-ui.js` | Patch identity (modified tracking), named library, save/load/delete, JSON download and restore | `app.js` globals |
 | `dist/bass-core.js` | The entire bass DSP engine. No DOM, no audio callbacks, no browser APIs | nothing |
 | `dist/bass-worklet.js` | `AudioWorkletProcessor` wrapper around `bass-core.js` | `bass-core.js` |
 | `dist/bass-ui.js` | Audio boot, patch sync to the worklet, MIDI, computer keyboard, capture/import/export, analysis meters | everything above |
-| `dist/compact-controls.js` | Turns range inputs into draggable rotary controls with numeric fields | DOM |
-| `dist/readability.js` | Replaces generator glyphs with inline SVG | DOM |
-| `dist/digital-dials.js` | Seven-segment SVG readouts around value fields | DOM |
-| `dist/bass-terminal.js` | Icon-based vertical module selector, section headings, ARIA tabs | DOM |
-| `dist/hardware-controls.js` | Switch roles/titles and control-cell sizing | DOM |
-| `dist/signal-flow.js` | Draws printed PCB-style signal traces between panels | DOM |
-| `dist/reference-hardware.js` | Reorders panels into the reference plate layout, recolours generators | DOM |
-| `dist/console-reference.js` | Groups the workspace, macros and master output into a console | DOM |
-| `dist/unified-crt.js` | Applies the unified CRT surface and moves transport onto the scope | DOM |
+| `dist/patch-file.js` | `readPatchFile()`: validates a backup file and rebuilds it from known fields only | `app.js` and `bass-ui.js` globals |
+| `dist/controls.js` | Every control's name, explanation, colour group, and icon, plus the markup shared by all controls (`dial`, `chooser`, `toggle`, `action`) | nothing |
+| `dist/drawings.js` | Pure functions that turn bass settings into SVG paths | nothing |
+| `dist/scenes.js` | Pure functions that turn state, audio data, or those paths into a scene: a list of glowing lines and dots | `controls.js` palette |
+| `dist/light.js` | Draws a scene on a canvas with WebGL 2 and post-processing, or as plain lines without it | `controls.js` palette |
+| `dist/interface.js` | Explainer strip, dial dragging and typing, tab keys, the Patches panel, and refreshing dials, icons, and drawings | everything above |
+| `dist/intergr8.css` | The only stylesheet | `dist/fonts/` |
 
 ### Load order matters
 
 Scripts load in this order and the later ones extend the earlier ones at runtime:
 
 ```
-app.js → patch-ui.js → bass-core.js → bass-ui.js → compact-controls.js →
-readability.js → digital-dials.js → signal-flow.js → reference-hardware.js →
-console-reference.js → bass-terminal.js → hardware-controls.js → unified-crt.js
+controls.js → scenes.js → light.js → app.js → patch-ui.js → bass-core.js → bass-ui.js → patch-file.js → drawings.js → interface.js
 ```
 
 `patch-ui.js` and `bass-ui.js` deliberately **reassign** functions defined in `app.js` (`render`, `loadPreset`, `renderRoutes`, `updateVolume`) and keep the original in a `const` first. This is how the bass engine adds itself without editing `app.js`. If you add a module that needs to wrap `render` again, follow the same pattern and keep the wrapper idempotent — `render()` is called very often, including from within event handlers.
 
-The UI-layer scripts (`compact-controls.js` onward) mutate the DOM after load and observe it with `MutationObserver`. They must remain tolerant of re-rendered markup: each one guards against double-wrapping (for example `if (input.closest('.rotary-control')) return` or a `dataset` flag).
+`interface.js` wraps `updatePatchIdentity`, `showBassTab`, and `renderUserPatches` in the same way. Each change schedules one refresh for the next animation frame, so any number of edits in a frame costs one redraw.
+
+## Interface
+
+Controls are real `<input>`, `<select>`, and `<button>` elements under a drawn face, so keyboards and screen readers use them directly. The helpers in `controls.js` add two things to every control:
+
+- `data-tip`, the key into the `guide` table. The strip at the bottom shows that entry when the control is pointed at, touched, or focused. A control without a `guide` entry has no explanation, so add one with every new control.
+- A colour class: `sub` for the low end, `char` for the upper voice, `mod` for anything that moves another control, and `ink` for the rest. The same values are in `palette` for the canvases and in `:root` for CSS, so change both together.
+
+Dials keep the value in the range input. `--p` (0 to 100) turns the ring and hand, and `interface.js` sets it on each refresh. Choice icons come from `choiceIcons`, keyed by control and value. `drawings.js` returns paths in an 800 by 240 box, which `scenes.js` stretches to the screen. Patch tiles use the same paths as SVG.
+
+### Pictures
+
+`light(canvas)` returns a screen with one method, `show(build)`. It calls `build(box)` for a scene and draws it. There are two: the generator screen, fed by `app.js` and `bass-ui.js`, and the module screen, one canvas that `interface.js` moves into the open tab. A module redraws after a change and while a sound plays, and rests otherwise.
+
+Each frame goes through these passes in half-float textures:
+
+1. **Beams.** One quad per segment, shaded as a Gaussian spot integrated along the segment, so joints stay even at any angle. Each point can set its own brightness, width, and colour, which gives the attractor its depth of field.
+2. **Trails.** The brighter of this frame and the fading previous one. Off when the system asks for reduced motion.
+3. **Bloom.** Five halving blurs, added back up.
+4. **Finish.** A slight colour split towards the corners, tone mapping that keeps the hue, a vignette, and dithering against banding.
+
+Resolution follows the display up to 2x, and drops in steps if frames stay slow. Without WebGL 2 or half-float targets, the same scenes are drawn as plain canvas lines.
 
 ## Audio graph
 
@@ -60,7 +78,7 @@ The processor posts a `status` message every 12 render blocks (about every 32 ms
 
 ### Main-thread boot
 
-`ensureAudio()` is the single entry point. It creates the `AudioContext`, awaits `audioWorklet.addModule('bass-worklet.js')`, wires the analysers, then calls `syncAudio()`. Note the relative module URL: `index.html` and the worklet must stay in the same directory.
+`ensureAudio()` is the single entry point. It creates the `AudioContext`, awaits `audioWorklet.addModule('bass-worklet.js')`, wires the analysers, then calls `syncAudio()`. Presses that arrive while it is loading share that one startup. Note the relative module URL: `index.html` and the worklet must stay in the same directory.
 
 `syncAudio()` serialises the patch to JSON, compares it with the last sent string, and posts it only when it changed. **Sample PCM is not part of that payload** — `configure()` only receives the sample's metadata (`id`, `root`, `rate`), and the decoded `Float32Array` is posted separately as a `sample` message. This keeps the frequently-sent patch small.
 
@@ -141,11 +159,11 @@ The legacy `to` key is still present on factory routes for backwards compatibili
 | `blackbox-patch` | The full working state, restored on load (including `cleanSignature`) |
 | `motherbox-library` | Array of `{ id, name, patch }` for named user patches |
 
-The `motherbox-*` names that survive in code — the two storage keys, the `motherbox-bass` worklet processor, the `motherbox.css`/`motherbox.svg` assets and the `.motherbox-logo` class — are legacy identifiers kept deliberately when the instrument was renamed to intergr8. Changing the storage keys or the processor name would orphan existing saved patches and break the worklet handshake, so treat them as fixed.
+The `motherbox-*` names that survive in code — the two storage keys, the `motherbox-bass` worklet processor, and the unused `motherbox.svg` logo — are legacy identifiers kept deliberately when the instrument was renamed to intergr8. Changing the storage keys or the processor name would orphan existing saved patches and break the worklet handshake, so treat them as fixed.
 
-`patchSignature()` hashes the musically meaningful parts (generators, macros, routes, bass, tempo, sync, volume, soft clip). `updatePatchIdentity()` compares it with `cleanSignature` to drive the `MODIFIED · SAVE PATCH` readout, and is called from delegated `input` / `change` / `click` listeners so any control is tracked without per-control wiring.
+`patchSignature()` hashes the musically meaningful parts (generators, macros, routes, bass, tempo, sync, volume, soft clip). `updatePatchIdentity()` compares it with `cleanSignature` to drive the asterisk after the patch name and the dot on the save icon, and is called from delegated `input` / `change` / `click` listeners so any control is tracked without per-control wiring.
 
-Saving names the patch, writes the library, refreshes the identity and downloads `name.json`. Loading a factory preset resets the bass bank, routes and globals, then clears the modified flag. Mode changes intentionally do **not** count as edits.
+Saving names the patch, writes the library, refreshes the identity and downloads `name.json`. `restoreBackup()` puts such a file back in the library; if storage runs out it rolls back the library and the working state. Backups are untrusted because `render()` interpolates patch text into HTML, so a new patch field must also be accepted in `patch-file.js` or it is dropped on restore (`bass` keys with a `rangeSpec` entry are picked up automatically). Loading a factory preset resets the bass bank, routes and globals, then clears the modified flag. Mode changes intentionally do **not** count as edits.
 
 Captured audio is stored inside the patch as base64 mono 22.05 kHz 16-bit PCM (`encodeSample`), trimmed to eight seconds, which is why large captures consume storage quota. WAV export writes the selected region only, applying reversal but not stretch (stretch is a playback-time effect).
 
@@ -154,8 +172,9 @@ Captured audio is stored inside the patch as base64 mono 22.05 kHz 16-bit PCM (`
 The suite is intentionally dependency-free and runs the shipped code, not a copy:
 
 - `check-bass.cjs` requires `dist/bass-core.js` and renders short buffers through the real engine, asserting bounded output, silence when idle, pitched sub content via zero-crossing counting, timbre differences, layer isolation, release to silence, sequencer advancement and transport release, matrix-to-filter modulation, all distortion models at 1×/2×/4×, reverse/stretched sample playback, and deterministic attacks.
-- `check-patches.cjs` runs `app.js` + `patch-ui.js` inside `vm` with a stubbed DOM and `localStorage`, then exercises modified tracking, mode changes, factory resets, a named save/load round trip including captured audio, and tempo tracking.
-- `check.cjs` runs `app.js` alone with a stub DOM, ticks the preview engine 100,000 times checking for non-finite output, loads a preset and switches views.
+- `check-patches.cjs` runs `controls.js` + `app.js` + `patch-ui.js` inside `vm` with a stubbed DOM and `localStorage`, then exercises modified tracking, mode changes, factory resets, a named save/load round trip including captured audio, and tempo tracking. It then adds `bass-core.js`, `bass-ui.js` and `patch-file.js` to test deleting, restoring a backup, bad files and full storage.
+- `check-audio.cjs` runs the UI scripts, including `bass-ui.js`, with a stubbed DOM and `AudioContext`, then exercises rapid presses while the worklet loads, keys released before it is ready, and a failed start followed by a retry.
+- `check.cjs` checks that every scene has finite points and levels, and runs `controls.js` and `app.js` with a stub DOM, ticks the preview engine 100,000 times checking for non-finite output, loads a preset and switches views.
 
 Because `bass-core.js` has no browser dependencies, it is the natural place to add DSP regression tests.
 
