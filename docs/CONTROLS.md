@@ -159,11 +159,12 @@ Six macros — **Chaos**, **Density**, **Drift**, **Harmonics**, **Sub weight**,
 | **SYNC** | Tempo-sync the sequencer and delay; press again for **FREE** |
 | **▶** | Transport |
 | **SAVE PATCH** | Names the patch, stores it locally, downloads a JSON backup |
+| **LOAD BACKUP** | Restores a patch from its JSON backup file, saves it to **PATCH MEMORY** and loads it |
 | **?** | Controls help dialog |
 | **← / →** | Previous / next factory patch |
 | **⤨ Mutate** | Constrained randomisation that respects the two locks |
 
-Factory banks: **Sub pressure** (Deep UK), **Half-time wobble** (Wobble), **Vowel growl** (Brostep), **Metal barrage** (Tearout). **PATCH MEMORY** lists your saved patches beneath them; clicking one loads it.
+Factory banks: **Sub pressure** (Deep UK), **Half-time wobble** (Wobble), **Vowel growl** (Brostep), **Metal barrage** (Tearout). **PATCH MEMORY** lists your saved patches beside them; clicking one loads it, and **×** next to it deletes it after a confirmation.
 
 ## Keyboard and MIDI
 
@@ -190,4 +191,24 @@ Most controls are knobs with an attached numeric field and seven-segment readout
 
 ## Saving and backups
 
-Patches live in browser `localStorage`, so they are per-browser and per-origin. Saving a patch also downloads `intergr8-patch.json`; that file is a complete backup including bass settings and any captured audio. WAV exports are named `intergr8-capture.wav`. Loading a factory preset discards unsaved edits without warning — save first if the sound matters.
+Patches live in browser `localStorage`, so they are per-browser and per-origin. Saving a patch also downloads a JSON file named after it, such as `night-bus.json`; that file is a complete backup including bass settings and any captured audio. WAV exports are named `intergr8-capture.wav`. Loading a factory preset, a saved patch or a backup discards unsaved edits without warning, so save first if the sound matters.
+
+### Restoring a backup
+
+Press **LOAD BACKUP** and choose the JSON file. The patch is added to **PATCH MEMORY** and loaded, captured audio included. A backup never overwrites a saved patch: if the original is still in memory, the restored one is added as `(copy)`.
+
+The file is checked before anything changes. If it cannot be used, your current sound and saved patches stay as they were and a message says why:
+
+| Message | Meaning |
+| --- | --- |
+| This is not a JSON file, or it is cut off. | The wrong kind of file, or an incomplete download |
+| This file is not an intergr8 patch. | Valid JSON from something else |
+| This backup is damaged: … | A patch with an unusable setting, which the message names |
+| This file is too large to be a patch. | Over 8 MB |
+| Browser storage is full. Delete a saved patch and try again. | No room left; captured audio takes the most space |
+
+Numbers outside a control's range are moved to the nearest allowed value, and settings missing from an older backup use the factory bank's defaults.
+
+### Deleting a patch
+
+Press **×** beside a saved patch and confirm. This removes it from this browser only; its JSON file is untouched and can restore it. Deleting the patch you are playing keeps the sound on the panel as unsaved edits.

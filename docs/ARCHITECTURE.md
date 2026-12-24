@@ -8,10 +8,11 @@ intergr8 is plain HTML, CSS and ES2020 JavaScript with no build step, no bundler
 | --- | --- | --- |
 | `dist/index.html` | Markup plus the ordered list of stylesheets and scripts | — |
 | `dist/app.js` | Global `state`, generator types and math, routing matrix, macros, presets, canvas scope, the legacy preview synth | DOM, `localStorage` |
-| `dist/patch-ui.js` | Patch identity (modified tracking), named library, save/load, JSON download | `app.js` globals |
+| `dist/patch-ui.js` | Patch identity (modified tracking), named library, save/load/delete, JSON download and restore | `app.js` globals |
 | `dist/bass-core.js` | The entire bass DSP engine. No DOM, no audio callbacks, no browser APIs | nothing |
 | `dist/bass-worklet.js` | `AudioWorkletProcessor` wrapper around `bass-core.js` | `bass-core.js` |
 | `dist/bass-ui.js` | Audio boot, patch sync to the worklet, MIDI, computer keyboard, capture/import/export, analysis meters | everything above |
+| `dist/patch-file.js` | `readPatchFile()`: validates a backup file and rebuilds it from known fields only | `app.js` and `bass-ui.js` globals |
 | `dist/compact-controls.js` | Turns range inputs into draggable rotary controls with numeric fields | DOM |
 | `dist/readability.js` | Replaces generator glyphs with inline SVG | DOM |
 | `dist/digital-dials.js` | Seven-segment SVG readouts around value fields | DOM |
@@ -27,7 +28,7 @@ intergr8 is plain HTML, CSS and ES2020 JavaScript with no build step, no bundler
 Scripts load in this order and the later ones extend the earlier ones at runtime:
 
 ```
-app.js → patch-ui.js → bass-core.js → bass-ui.js → compact-controls.js →
+app.js → patch-ui.js → bass-core.js → bass-ui.js → patch-file.js → compact-controls.js →
 readability.js → digital-dials.js → signal-flow.js → reference-hardware.js →
 console-reference.js → bass-terminal.js → hardware-controls.js → unified-crt.js
 ```
@@ -145,7 +146,7 @@ The `motherbox-*` names that survive in code — the two storage keys, the `moth
 
 `patchSignature()` hashes the musically meaningful parts (generators, macros, routes, bass, tempo, sync, volume, soft clip). `updatePatchIdentity()` compares it with `cleanSignature` to drive the `MODIFIED · SAVE PATCH` readout, and is called from delegated `input` / `change` / `click` listeners so any control is tracked without per-control wiring.
 
-Saving names the patch, writes the library, refreshes the identity and downloads `name.json`. Loading a factory preset resets the bass bank, routes and globals, then clears the modified flag. Mode changes intentionally do **not** count as edits.
+Saving names the patch, writes the library, refreshes the identity and downloads `name.json`. `restoreBackup()` puts such a file back in the library; if storage runs out it rolls back the library and the working state. Backups are untrusted because `render()` interpolates patch text into HTML, so a new patch field must also be accepted in `patch-file.js` or it is dropped on restore (`bass` keys with a `rangeSpec` entry are picked up automatically). Loading a factory preset resets the bass bank, routes and globals, then clears the modified flag. Mode changes intentionally do **not** count as edits.
 
 Captured audio is stored inside the patch as base64 mono 22.05 kHz 16-bit PCM (`encodeSample`), trimmed to eight seconds, which is why large captures consume storage quota. WAV export writes the selected region only, applying reversal but not stretch (stretch is a playback-time effect).
 
@@ -154,7 +155,7 @@ Captured audio is stored inside the patch as base64 mono 22.05 kHz 16-bit PCM (`
 The suite is intentionally dependency-free and runs the shipped code, not a copy:
 
 - `check-bass.cjs` requires `dist/bass-core.js` and renders short buffers through the real engine, asserting bounded output, silence when idle, pitched sub content via zero-crossing counting, timbre differences, layer isolation, release to silence, sequencer advancement and transport release, matrix-to-filter modulation, all distortion models at 1×/2×/4×, reverse/stretched sample playback, and deterministic attacks.
-- `check-patches.cjs` runs `app.js` + `patch-ui.js` inside `vm` with a stubbed DOM and `localStorage`, then exercises modified tracking, mode changes, factory resets, a named save/load round trip including captured audio, and tempo tracking.
+- `check-patches.cjs` runs `app.js` + `patch-ui.js` inside `vm` with a stubbed DOM and `localStorage`, then exercises modified tracking, mode changes, factory resets, a named save/load round trip including captured audio, and tempo tracking. It then adds `bass-core.js`, `bass-ui.js` and `patch-file.js` to test deleting, restoring a backup, bad files and full storage.
 - `check.cjs` runs `app.js` alone with a stub DOM, ticks the preview engine 100,000 times checking for non-finite output, loads a preset and switches views.
 
 Because `bass-core.js` has no browser dependencies, it is the natural place to add DSP regression tests.
